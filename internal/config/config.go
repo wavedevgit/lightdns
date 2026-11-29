@@ -15,6 +15,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"lightdns/internal/blocklist"
 	"lightdns/internal/records"
 )
 
@@ -34,6 +35,16 @@ type Config struct {
 	MaxQuestions int               `yaml:"max_questions" json:"max_questions"`
 	Access       AccessConfig      `yaml:"access" json:"access"`
 	ZoneLimits   *ZoneLimitsConfig `yaml:"zone_limits,omitempty" json:"zone_limits,omitempty"`
+	BlockPage    BlockPageConfig   `yaml:"block_page" json:"block_page,omitzero"`
+}
+
+// Block-page listeners are separate from management and disabled by default.
+type BlockPageConfig struct {
+	Listen      string `yaml:"listen" json:"listen"`
+	HTTPSListen string `yaml:"https_listen" json:"https_listen"`
+	CertFile    string `yaml:"cert_file" json:"cert_file"`
+	KeyFile     string `yaml:"key_file" json:"key_file"`
+	SelfSigned  bool   `yaml:"self_signed" json:"self_signed"`
 }
 
 type CacheConfig struct {
@@ -101,6 +112,7 @@ func Default() Config {
 		},
 		Blocking: BlockingConfig{Mode: "nxdomain", IPv4: "0.0.0.0", IPv6: "::"},
 		Blocklists: BlocklistConfig{
+			URLs:         DefaultBlocklistURLs(),
 			RefreshText:  "24h",
 			DownloadSize: 50 << 20,
 		},
@@ -108,6 +120,8 @@ func Default() Config {
 		ZoneLimits: &ZoneLimitsConfig{MaxTotalPerUser: 25, MaxActivePerUser: 10, MaxRejectedPerUser: 10, AppealEmail: "admin@local.invalid"},
 	}
 }
+
+func DefaultBlocklistURLs() []string { return blocklist.DefaultURLs() }
 
 func (c Config) EffectiveZoneLimits() ZoneLimitsConfig {
 	if c.ZoneLimits == nil {
@@ -268,11 +282,40 @@ func (c *Config) validate(requireLegacyToken bool) error {
 	if (c.TLS.CertFile == "") != (c.TLS.KeyFile == "") {
 		return errors.New("tls.cert_file and tls.key_file must be configured together")
 	}
+	if err := c.BlockPage.Validate(); err != nil {
+		return err
+	}
 	if c.TLS.DoTListen != "" && c.TLS.CertFile == "" {
 		return errors.New("tls.dot_listen requires a certificate and key")
 	}
 	if _, err := records.New(c.Records); err != nil {
 		return err
+	}
+	return nil
+}
+
+func (c BlockPageConfig) Validate() error {
+	for _, address := range []string{c.Listen, c.HTTPSListen} {
+		if address == "" {
+			continue
+		}
+		_, port, err := net.SplitHostPort(address)
+		value, portErr := strconv.Atoi(port)
+		if err != nil || portErr != nil || value < 1 || value > 65535 {
+			return errors.New("block_page listeners must be host:port with a valid port")
+		}
+	}
+	if c.Listen != "" && c.Listen == c.HTTPSListen {
+		return errors.New("block_page HTTP and HTTPS listeners must differ")
+	}
+	if (c.CertFile == "") != (c.KeyFile == "") {
+		return errors.New("block_page.cert_file and key_file must be configured together")
+	}
+	if c.SelfSigned && c.CertFile != "" {
+		return errors.New("block_page.self_signed cannot be combined with certificate files")
+	}
+	if c.HTTPSListen != "" && !c.SelfSigned && c.CertFile == "" {
+		return errors.New("block_page.https_listen requires certificate files or self_signed")
 	}
 	return nil
 }
