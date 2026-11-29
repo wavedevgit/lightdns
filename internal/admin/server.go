@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"lightdns/internal/blocklist"
 	"lightdns/internal/config"
 	"lightdns/internal/database"
 	"lightdns/internal/resolver"
@@ -55,6 +56,7 @@ func NewServer(controller *Controller, dnsResolver *resolver.Resolver) http.Hand
 		limiter: &authLimiter{attempts: make(map[string]authAttempt)}, authSlots: make(chan struct{}, 4),
 	}
 	mux := http.NewServeMux()
+	mux.Handle("/api/blocklist", server.authenticated(blocklist.APIHandler(controller.blocks).ServeHTTP))
 	mux.HandleFunc("GET /login", server.loginPage)
 	mux.HandleFunc("POST /login", server.login)
 	mux.HandleFunc("POST /logout", server.authenticated(server.logout))

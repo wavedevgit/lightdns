@@ -168,7 +168,12 @@
         <h2>Encrypted DNS</h2>
         <div class="form-grid three-column"><label>TLS certificate file <input id="tls-cert" placeholder="/etc/lightdns/tls/fullchain.pem"></label><label>TLS private key file <input id="tls-key" placeholder="/etc/lightdns/tls/privkey.pem"></label><label>DNS-over-TLS listen address <input id="dot-listen" placeholder=":853"></label></div>
         <p class="field-note">A certificate enables HTTPS for the dashboard and <code>/dns-query</code>. Set the DoT address to offer encrypted DNS on port 853. Listener changes require a restart.</p>
-        <h2>Cache</h2>
+        <h2>Blocked-domain page (optional)</h2>
+        <div class="form-grid compact"><label>HTTP notice listener <input id="block-page-listen" placeholder="Disabled (e.g. 192.0.2.10:80)"></label><label>HTTPS notice listener <input id="block-page-https" placeholder="Disabled (e.g. 192.0.2.10:443)"></label></div>
+        <label class="checkbox-row"><input id="block-page-self-signed" type="checkbox"><span class="checkbox-icon" aria-hidden="true"><span class="material-symbols-rounded">check</span></span>Generate a self-signed notice certificate</label>
+        <div class="form-grid compact"><label>Notice certificate file <input id="block-page-cert" placeholder="Optional when self-signed is enabled"></label><label>Notice private key file <input id="block-page-key"></label></div>
+        <p class="field-note">Leave both listeners empty for resolver-only mode. To redirect blocked HTTP requests, select Null address under Blocking and set the null IPs to this host. HTTPS shows certificate warnings; HSTS sites cannot bypass them. These listeners never expose the dashboard. Changes require a restart.</p>
+        <h2>Cache settings</h2>
         <div class="form-grid three-column"><label>Maximum entries <input id="cache-entries" type="number" min="0"></label><label>Minimum TTL <input id="cache-min" value="5s"></label><label>Maximum TTL <input id="cache-max" value="1h"></label></div>
       </section>
     </main>

@@ -303,6 +303,12 @@ function fillConfigForm(config) {
   $("#tls-cert").value = config.tls.cert_file || "";
   $("#tls-key").value = config.tls.key_file || "";
   $("#dot-listen").value = config.tls.dot_listen || "";
+  const blockPage = config.block_page || {};
+  $("#block-page-listen").value = blockPage.listen || "";
+  $("#block-page-https").value = blockPage.https_listen || "";
+  $("#block-page-self-signed").checked = !!blockPage.self_signed;
+  $("#block-page-cert").value = blockPage.cert_file || "";
+  $("#block-page-key").value = blockPage.key_file || "";
   renderOverrides(config.records || []);
   setDirty(false);
 }
@@ -343,6 +349,13 @@ function collectConfig() {
     cert_file: $("#tls-cert").value.trim(),
     key_file: $("#tls-key").value.trim(),
     dot_listen: $("#dot-listen").value.trim()
+  };
+  next.block_page = {
+    listen: $("#block-page-listen").value.trim(),
+    https_listen: $("#block-page-https").value.trim(),
+    self_signed: $("#block-page-self-signed").checked,
+    cert_file: $("#block-page-cert").value.trim(),
+    key_file: $("#block-page-key").value.trim()
   };
   return next;
 }

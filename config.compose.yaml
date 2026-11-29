@@ -29,7 +29,11 @@ blocking:
 blocklists:
   files: []
   file_roots: []
-  urls: []
+  # Set to [] to disable downloaded blocklists.
+  urls:
+    - "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+    - "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn/hosts"
+    - "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif-onlydomains.txt"
   refresh: "24h"
   max_download_bytes: 52428800
 records: []

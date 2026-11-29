@@ -1,6 +1,15 @@
 listen: "0.0.0.0:53"
 http_listen: "127.0.0.1:8080"
 
+# Public notice listeners are opt-in and never expose dashboard routes.
+# Use blocking.mode: null and point blocking.ipv4/ipv6 to this host to redirect.
+block_page:
+  listen: "" # e.g. "192.0.2.10:80"
+  https_listen: "" # e.g. "192.0.2.10:443"
+  self_signed: false # certificate warnings; HSTS sites cannot bypass them
+  cert_file: ""
+  key_file: ""
+
 upstreams:
   - "https://cloudflare-dns.com/dns-query"
   - "tcp-tls://dns.quad9.net:853"
@@ -51,6 +60,8 @@ blocklists:
   file_roots: []
   urls:
     - "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+    - "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn/hosts"
+    - "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif-onlydomains.txt"
   refresh: "24h"
   max_download_bytes: 52428800
 

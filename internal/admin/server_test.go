@@ -273,6 +273,8 @@ func TestAuthenticationStorageFailuresReturnServiceUnavailable(t *testing.T) {
 func newTestAdminServer(t *testing.T) (http.Handler, *Controller, *database.Store, *resolver.Resolver) {
 	t.Helper()
 	cfg := config.Default()
+	// Tests use local fixtures, never the network-backed default lists.
+	cfg.Blocklists.URLs = []string{}
 	blocks := blocklist.NewStore(blocklist.New(nil, nil))
 	dnsResolver, err := resolver.New(optionsFor(cfg, blocks))
 	if err != nil {

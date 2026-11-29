@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Domain blocked — LightDNS</title>
+  <style>
+    @font-face { font-family: Montserrat; font-style: normal; font-weight: 900; font-display: swap; src: url('/montserrat-black.ttf') format('truetype'); }
+    @font-face { font-family: Montserrat; font-style: normal; font-weight: 400; font-display: swap; src: url('/montserrat-regular.woff2') format('woff2'); }
+    @font-face { font-family: Montserrat; font-style: normal; font-weight: 500; font-display: swap; src: url('/montserrat-medium.woff2') format('woff2'); }
+    @font-face { font-family: Montserrat; font-style: normal; font-weight: 600; font-display: swap; src: url('/montserrat-semibold.woff2') format('woff2'); }
+    :root { color-scheme: dark; font-family: Montserrat, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #000; color: #f5f5f5; }
+    main { width: min(100% - 40px, 560px); margin: 0 auto; padding: 48px 0 32px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: Montserrat, sans-serif; font-size: 19px; font-weight: 900; }
+    .brand-mark { fill: #f6821f; width: 24px; height: 24px; }
+    .hero { padding: 48px 0 32px; }
+    h1 { font-family: Montserrat, sans-serif; font-size: clamp(28px, 5vw, 36px); font-weight: 900; line-height: 1.2; margin: 0 0 16px; text-wrap: balance; }
+    .subtitle { font-size: 16px; color: #bdbdbd; line-height: 1.65; margin: 0; }
+    .domain-label { display: block; color: #eee; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .domain-row { display: flex; align-items: center; gap: 16px; padding: 12px 0; }
+    .domain { flex: 1; min-width: 0; color: #fff; font-size: 20px; font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
+    /* LightDNS emphasized button rules, using its 15px root-size equivalents. */
+    button { flex-shrink: 0; min-height: 32.25px; padding: 4.2px 8.7px; border: 1px solid #4a8df5; border-radius: 8px; background: linear-gradient(to bottom, #438cf7, #2468d4); color: #fff; font: inherit; font-size: 10.2px; font-weight: 400; line-height: 1.5; white-space: nowrap; cursor: pointer; box-shadow: inset 0 1px 0 #6aa5fb, 0 1px 2px rgba(0, 0, 0, .4); transition: background-color .2s, border-color .2s, box-shadow .2s; }
+    button:hover { border-color: #65a1fa; background: linear-gradient(to bottom, #6aa5fb, #2c70dd); color: #fff; }
+    button:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(47, 125, 244, .24); }
+    .copy-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .copy-button .icon { width: 15px; height: 15px; }
+    .copy-button[hidden] { display: none; }
+    .copy-button[data-state="success"] { background: linear-gradient(to bottom, #32a66a, #207747); color: #fff; border-color: #49b97e; box-shadow: inset 0 1px 0 #74d7a1, 0 1px 2px rgba(0, 0, 0, .4); }
+    .copy-button[data-state="success"]:hover { background: linear-gradient(to bottom, #49ba7d, #298a55); border-color: #6ad497; }
+    .copy-button[data-state="success"]:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(50, 166, 106, .24); }
+    .copy-button[data-state="error"] { background: linear-gradient(to bottom, #4b2421, #2c1312); color: #f2a09b; border-color: #bf625c; box-shadow: inset 0 1px 0 #c77c75, 0 1px 2px rgba(0, 0, 0, .4); }
+    .copy-button[data-state="error"]:focus-visible { outline: 2px solid #f2a09b; outline-offset: 3px; }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .copy-button .success-icon { display: none; }
+    .copy-button[data-state="success"] .copy-icon { display: none; }
+    .copy-button[data-state="success"] .success-icon { display: block; }
+    #copy-status { display: block; color: #f2a09b; font-size: 13px; line-height: 1.6; }
+    #copy-status:not(:empty) { margin-top: 12px; }
+    .classification { padding-top: 32px; }
+    .category-summary { margin: 0 0 16px; color: #bdbdbd; font-size: 13px; line-height: 1.6; }
+    .category-summary strong { color: #eee; font-weight: 500; }
+    .category-summary strong[data-status="blocked"] { color: #ffad66; }
+    .category-summary strong[data-status="threat"] { color: #ff9690; }
+    .category-summary strong[data-status="neutral"] { color: #bdbdbd; }
+    .categories { display: flex; gap: 12px; list-style: none; margin: 0; padding: 0; }
+    .categories li { list-style: none; }
+    .categories li::marker { content: ""; }
+    .categories li { --category-color: #f6821f; --category-bg: #211810; flex: 1 1 0; min-width: 0; padding: 18px 14px; border: 1px solid #282a2d; border-radius: 10px; background: #111214; }
+    .categories li.active { border-color: var(--category-color); background: var(--category-bg); }
+    .category-name { display: block; color: #bdbdbd; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .active .category-name { color: #f6821f; }
+    .category-name { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; font-size: 13px; font-weight: 600; line-height: 1.5; margin-bottom: 8px; color: #eceef0; }
+    .category-name .icon { display: block; width: 22px; height: 22px; color: #9ca2a8; }
+    .categories li.active .icon { color: var(--category-color); }
+    .categories li[data-category="Adult / NSFW"] { --category-color: #e5a4ce; --category-bg: #21151e; }
+    .categories li[data-category="Threat intelligence"] { --category-color: #ff9690; --category-bg: #261716; }
+    .categories li.active .category-name { color: var(--category-color); }
+    .category-description { margin: 0; color: #aeb2b8; font-size: 12px; line-height: 1.7; }
+    .classification > p:last-child { margin: 16px 0 0; color: #bdbdbd; font-size: 13px; line-height: 1.6; }
+    .details { padding: 32px 0; }
+    .details > div + div { margin-top: 32px; }
+    h2 { font-family: Montserrat, sans-serif; font-size: 17px; font-weight: 900; margin: 0 0 12px; line-height: 1.5; }
+    .details p { color: #bdbdbd; font-size: 16px; line-height: 1.65; margin: 0; }
+    .review { border-left: 2px solid #83b7ff; padding-left: 20px; }
+    .review h2 { display: flex; align-items: center; gap: 10px; color: #a8cbff; }
+    .review .icon { width: 22px; height: 22px; }
+    footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 24px; border-top: 1px solid #262626; color: #aaa; font-size: 12px; line-height: 1.6; }
+    footer strong { color: #ddd; font-weight: 500; }
+    @media (max-width: 600px) {
+      main { padding-top: 28px; }
+      .hero { padding: 40px 0 28px; }
+      footer { flex-direction: column; }
+    }
+    @media (pointer: coarse) {
+      .copy-button { min-height: 44px; }
+    }
+    @media (max-width: 480px) {
+      .categories { overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+      .categories li { flex: 0 0 170px; scroll-snap-align: start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="brand"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4v8H3v-8Zm7-10h4v18h-4V3Zm7 6h4v12h-4V9Z"/></svg> LightDNS</header>
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title">This domain is blocked.</h1>
+      <p class="subtitle">Your network's DNS policy has restricted access to this domain.</p>
+    </section>
+    <section aria-label="Blocked domain">
+      <span class="domain-label">Requested domain</span>
+      <div class="domain-row">
+        <span class="domain" id="blocked-domain">JavaScript is required to display the hostname.</span>
+        <button class="copy-button" id="copy-domain" type="button" hidden aria-label="Copy requested domain">
+          <svg class="icon copy-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+          <svg class="icon success-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          <span id="copy-label">Copy</span>
+        </button>
+      </div>
+      <span id="copy-status" role="status"></span>
+    </section>
+    <section class="classification" aria-label="Hostname category">
+      <p class="category-summary">Blocklist result: <strong id="domain-category" data-status="neutral">Not checked</strong></p>
+      <ul class="categories">
+        <li data-category="Adult / NSFW"><span class="category-name"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>Adult / NSFW</span><p class="category-description">Adult-content extension of the StevenBlack list.</p></li>
+        <li data-category="Threat intelligence"><span class="category-name"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="M12 8v5m0 3h.01"/></svg>Threat intelligence</span><p class="category-description">Malware, phishing, scams, and other threats in HaGeZi TIF.</p></li>
+        <li data-category="Ads / Tracking / Threats"><span class="category-name"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3-7 9-7 9 7 9 7-3 7-9 7-9-7-9-7Z"/><circle cx="12" cy="12" r="3"/></svg>Ads, tracking and threats</span><p class="category-description">Mixed entries from StevenBlack's base list.</p></li>
+      </ul>
+      <p id="category-explanation" aria-live="polite">Enable JavaScript to look up the hostname in the category lists.</p>
+    </section>
+    <section class="details" aria-label="About this block">
+      <div>
+        <h2>Why this is blocked</h2>
+        <p>Your network's filtering policy restricts this domain. The category above comes from public blocklists and may not be the exact rule that blocked your request.</p>
+      </div>
+      <div class="review">
+        <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5a9.5 9.5 0 0 1 19 0Z"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3h.01"/></svg>If this is a mistake</h2>
+        <p>Ask your network administrator to review this domain. Copy the address above and include it with your request.</p>
+      </div>
+    </section>
+    <footer><strong>LightDNS</strong><span>Policy set by your network administrator</span></footer>
+  </main>
+  <script src="/category.js" defer></script>
+</body>
+</html>

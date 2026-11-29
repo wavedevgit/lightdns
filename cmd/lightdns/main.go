@@ -21,6 +21,7 @@ import (
 
 	"lightdns/internal/admin"
 	"lightdns/internal/blocklist"
+	"lightdns/internal/blockpage"
 	"lightdns/internal/cache"
 	"lightdns/internal/config"
 	"lightdns/internal/database"
@@ -160,7 +161,26 @@ func main() {
 		}
 	}
 
-	errors := make(chan error, 4)
+	var blockHTTP, blockHTTPS *http.Server
+	blockHandler := blockpage.NewHandler(store)
+	if cfg.BlockPage.Listen != "" {
+		blockHTTP = blockpage.NewServer(cfg.BlockPage.Listen, blockHandler)
+	}
+	if cfg.BlockPage.HTTPSListen != "" {
+		blockHTTPS = blockpage.NewServer(cfg.BlockPage.HTTPSListen, blockHandler)
+		blockHTTPS.TLSConfig, err = blockpage.TLSConfig(cfg.BlockPage)
+		if err != nil {
+			slog.Error("block page TLS setup failed", "error", err)
+			os.Exit(1)
+		}
+	}
+	errors := make(chan error, 6)
+	if blockHTTP != nil {
+		go func() { errors <- blockHTTP.ListenAndServe() }()
+	}
+	if blockHTTPS != nil {
+		go func() { errors <- blockHTTPS.ListenAndServeTLS("", "") }()
+	}
 	go func() { errors <- udpServer.ListenAndServe() }()
 	go func() { errors <- tcpServer.ListenAndServe() }()
 	if cfg.HTTPListen != "" {
@@ -198,6 +218,12 @@ func main() {
 		_ = dotServer.ShutdownContext(shutdownCtx)
 	}
 	_ = httpServer.Shutdown(shutdownCtx)
+	if blockHTTP != nil {
+		_ = blockHTTP.Shutdown(shutdownCtx)
+	}
+	if blockHTTPS != nil {
+		_ = blockHTTPS.Shutdown(shutdownCtx)
+	}
 }
 
 func backupDatabaseFile(sourcePath, destinationPath string) (returnErr error) {

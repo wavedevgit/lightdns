@@ -96,7 +96,7 @@ func (c *Controller) applyRevision(ctx context.Context, next config.Config, expe
 		return false, fmt.Errorf("persist configuration: %w", err)
 	}
 	c.resolver.Publish(prepared)
-	restartRequired := next.Listen != c.config.Listen || next.HTTPListen != c.config.HTTPListen || next.TLS != c.config.TLS ||
+	restartRequired := next.Listen != c.config.Listen || next.HTTPListen != c.config.HTTPListen || next.TLS != c.config.TLS || next.BlockPage != c.config.BlockPage ||
 		next.Access.Rate != c.config.Access.Rate ||
 		next.Access.Burst != c.config.Access.Burst || next.Access.MaxInFlight != c.config.Access.MaxInFlight
 	if matcher != nil {

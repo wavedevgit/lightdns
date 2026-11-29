@@ -17,8 +17,10 @@ import (
 )
 
 type Matcher struct {
-	blocked map[string]struct{}
-	allowed map[string]struct{}
+	blocked    map[string]struct{}
+	allowed    map[string]struct{}
+	sources    map[string]uint8
+	baseLoaded bool
 }
 
 func New(blocked, allowed []string) *Matcher {
@@ -84,7 +86,16 @@ type Loader struct {
 func (l *Loader) Load(ctx context.Context) (*Matcher, error) {
 	blocked := append(make([]string, 0, len(l.Block)+1000), l.Block...)
 	allowed := append([]string(nil), l.Allow...)
-	loaded := 0
+	sources := make(map[string]uint8)
+	addSources := func(domains []string, source uint8) {
+		for _, domain := range domains {
+			if domain = normalize(domain); domain != "" {
+				sources[domain] |= source
+			}
+		}
+	}
+	addSources(l.Block, sourceCustom)
+	baseLoaded := false
 	for _, path := range l.Files {
 		file, err := openWithinRoots(path, l.FileRoots)
 		if err != nil {
@@ -96,7 +107,7 @@ func (l *Loader) Load(ctx context.Context) (*Matcher, error) {
 			return nil, fmt.Errorf("parse blocklist %s: %w", path, err)
 		}
 		blocked, allowed = append(blocked, b...), append(allowed, a...)
-		loaded++
+		addSources(b, sourceCustom)
 	}
 	client := l.Client
 	if client == nil {
@@ -124,12 +135,13 @@ func (l *Loader) Load(ctx context.Context) (*Matcher, error) {
 			return nil, fmt.Errorf("parse blocklist %s: %w", url, err)
 		}
 		blocked, allowed = append(blocked, b...), append(allowed, a...)
-		loaded++
+		addSources(b, sourceForURL(url))
+		baseLoaded = baseLoaded || url == StevenBlackURL
 	}
-	if loaded == 0 {
-		return New(blocked, allowed), nil
-	}
-	return New(blocked, allowed), nil
+	matcher := New(blocked, allowed)
+	matcher.sources = sources
+	matcher.baseLoaded = baseLoaded
+	return matcher, nil
 }
 
 func openWithinRoots(path string, roots []string) (*os.File, error) {
